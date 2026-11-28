@@ -1,0 +1,36 @@
+Package: parallm
+Type: Package
+Title: Parallel Batch Calls to Large Language Model APIs
+Version: 0.1.0
+Authors@R: person("Danniel", "Liu", email = "sunbjt@gmail.com", role = c("aut", "cre"))
+Description: A unified, dependency-light R interface for calling large language model
+    APIs, with first-class support for Chinese providers (DeepSeek, Alibaba
+    DashScope/Qwen, Zhipu GLM, Moonshot Kimi, Volcengine Ark/Doubao, SiliconFlow,
+    MiniMax, Baidu Qianfan, Tencent Hunyuan, StepFun, iFlytek Spark) alongside OpenAI,
+    Anthropic Claude, Google Gemini, OpenRouter, Groq, Mistral, xAI, Together and
+    local OpenAI-compatible servers. Provides concurrent batch calls built on 'httr2'
+    curl multi requests, automatic retries with backoff, JSON structured output,
+    embeddings, multimodal image input, resumable JSONL journals, response caching,
+    and token accounting.
+License: MIT + file LICENSE
+URL: https://github.com/sunbjt/parallm
+BugReports: https://github.com/sunbjt/parallm/issues
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    httr2 (>= 1.0.0),
+    jsonlite,
+    cli,
+    rlang,
+    glue,
+    tibble,
+    digest
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    withr
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0
