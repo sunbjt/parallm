@@ -293,14 +293,16 @@ perform_requests <- function(reqs = NULL, cfg, progress = TRUE,
     max(as.integer(cfg$max_active) * 4L, 100L)
   }
 
+  pb <- NULL
   if (isTRUE(progress) && n > 0) {
-    cli::cli_progress_bar(
+    pb <- cli::cli_progress_bar(
       name = "LLM requests",
       total = total,
-      format = "{cli::pb_name} {cli::pb_bar} {cli::pb_current}/{cli::pb_total} ETA {cli::pb_eta}",
-      clear = FALSE
+      format = "{cli::pb_name} {cli::pb_bar} {cli::pb_current}/{cli::pb_total} ETA {cli::pb_eta} {cli::pb_status}",
+      clear = FALSE,
+      auto_terminate = FALSE
     )
-    on.exit(cli::cli_progress_done(), add = TRUE)
+    on.exit(try(cli::cli_progress_done(id = pb), silent = TRUE), add = TRUE)
   }
 
   while (length(pending) > 0L && attempt <= max_attempts) {
@@ -379,8 +381,8 @@ perform_requests <- function(reqs = NULL, cfg, progress = TRUE,
           }
         }
       }
-      if (isTRUE(progress) && n > 0) {
-        cli::cli_progress_update(inc = length(group) * (attempt == 1L))
+      if (!is.null(pb) && length(newly_finished)) {
+        try(cli::cli_progress_update(id = pb, inc = length(newly_finished)), silent = TRUE)
       }
       if (!is.null(on_finish) && length(newly_finished)) {
         on_finish(newly_finished, recs[newly_finished])
@@ -398,12 +400,21 @@ perform_requests <- function(reqs = NULL, cfg, progress = TRUE,
       ra <- if (length(waits)) suppressWarnings(max(waits, na.rm = TRUE)) else NA_real_
       if (!is.finite(ra)) ra <- NULL
       wait <- backoff_time(attempt, cfg$retry_wait, ra)
-      if (isTRUE(progress)) {
-        cli::cli_progress_update(status = sprintf("retrying %d request(s) in %.1fs", length(pending), wait))
+      if (!is.null(pb)) {
+        try(
+          cli::cli_progress_update(
+            id = pb,
+            status = sprintf("retrying %d request(s) in %.1fs", length(pending), wait)
+          ),
+          silent = TRUE
+        )
       } else {
         cli::cli_alert_info("Retrying {length(pending)} request(s) in {round(wait, 1)}s")
       }
       sleep_seconds(wait)
+      if (!is.null(pb)) {
+        try(cli::cli_progress_update(id = pb, status = ""), silent = TRUE)
+      }
       attempt <- attempt + 1L
     } else {
       pending <- integer()

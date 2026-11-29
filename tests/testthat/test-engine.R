@@ -40,6 +40,30 @@ test_that("single call retries 429 then succeeds", {
   })
 })
 
+test_that("batch progress bar survives retries without losing bar id", {
+  counter <- new.env(parent = emptyenv())
+  counter$n <- 0L
+  mock <- function(req) {
+    counter$n <- counter$n + 1L
+    if (counter$n == 1L) {
+      return(mock_response('{"error":{"message":"slow down"}}', 429,
+                           list(`Content-Type` = "application/json",
+                                `Retry-After` = "0")))
+    }
+    mock_response(openai_body("ok"))
+  }
+  with_qwen_env({
+    with_mock(mock, {
+      withr::local_options(list(cli.progress_show_after = 0))
+      expect_no_error(capture_all({
+        res <- llm_batch(c("a", "b"), provider = "qwen", retries = 2,
+                         retry_wait = 0.01, progress = TRUE)
+      }))
+      expect_identical(res$text, c("ok", "ok"))
+    })
+  })
+})
+
 test_that("non-retryable 400 fails fast", {
   counter <- new.env(parent = emptyenv())
   counter$n <- 0L
